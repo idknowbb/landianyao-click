@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瑶族文化连连看</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 瑶族传统配色 */
+        :root {
+            --indigo-deep: #0d1b3a;      /* 靛蓝深色 - 主色调 */
+            --indigo-primary: #1b263b;    /* 靛蓝主色 */
+            --indigo-accent: #415a77;     /* 靛蓝强调色 */
+            --vermilion: #c41e3a;         /* 正红 - 辅助色 */
+            --gold-bright: #fbbf24;       /* 明黄 - 辅助色 */
+            --cream: #faf9f6;             /* 米白 - 辅助色 */
+            --cream-light: #fffbf0;       /* 浅米白 */
+        }
+
+        body {
+            background: #F0F5F9;
+            min-height: 100vh;
+        }
+
+        /* 瑶绣纹样装饰 */
+        .yao-border {
+            border: 4px solid var(--vermilion);
+            border-image: repeating-linear-gradient(
+                45deg,
+                var(--gold-bright) 0px,
+                var(--gold-bright) 10px,
+                transparent 10px,
+                transparent 20px,
+                var(--vermilion) 20px,
+                var(--vermilion) 25px
+            ) 4;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: linear-gradient(145deg, #ffffff 0%, var(--cream-light) 100%);
+            border: 3px solid var(--indigo-accent);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            aspect-ratio: 1;
+        }
+
+        .card:hover:not(.empty) {
+            transform: scale(1.05);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .card.selected {
+            border-color: var(--gold-bright);
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
+            transform: scale(1.08);
+        }
+
+        .card.empty {
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .card.hint {
+            animation: hintPulse 0.5s ease-in-out 3;
+        }
+
+        @keyframes hintPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.7); }
+            50% { box-shadow: 0 0 25px 10px rgba(251, 191, 36, 0.5); }
+        }
+
+        /* 连线画布 */
+        #lineCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* 消除动画 */
+        .eliminate {
+            animation: eliminateAnim 0.3s ease-out forwards;
+        }
+
+        @keyframes eliminateAnim {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.8; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        /* 连击效果 */
+        .combo-text {
+            position: absolute;
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--gold-bright);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            animation: comboAnim 0.8s ease-out forwards;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        @keyframes comboAnim {
+            0% { transform: scale(0.5) translateY(0); opacity: 1; }
+            100% { transform: scale(1.5) translateY(-50px); opacity: 0; }
+        }
+
+        /* 科普弹窗 */
+        .info-popup {
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(250, 249, 246, 0.95);
+            border: 2px solid var(--indigo-deep);
+            border-radius: 12px;
+            padding: 15px 20px;
+            color: var(--indigo-deep);
+            max-width: 90%;
+            z-index: 50;
+            animation: slideUp 0.3s ease-out, fadeOut 0.5s ease-in 2.5s forwards;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(50px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; visibility: hidden; }
+        }
+
+        /* 模态框背景 */
+        .modal-bg {
+            background: rgba(13, 27, 58, 0.9);
+            backdrop-filter: blur(5px);
+        }
+
+        /* 装饰纹样 - 瑶锦万字纹 */
+        .yao-pattern {
+            background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke='%230d1b3a' stroke-width='1' opacity='0.1'%3E%3Cpath d='M40 0v20 M40 60v20 M0 40h20 M60 40h20' fill='none'/%3E%3Cpath d='M20 20v10h10 M50 20v10h10 M20 50v10h10 M50 50v10h10 M20 20h10v10 M50 20h10v10 M20 50h10v10 M50 50h10v10' fill='none'/%3E%3Crect x='30' y='30' width='20' height='20' fill='none'/%3E%3Cpath d='M30 30l10-10 M50 30l10-10 M30 50l10 10 M50 50l10 10 M30 30l-10-10 M30 50l-10 10 M50 30l10-10 M50 50l10 10' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 640px) {
+            .info-popup {
+                bottom: 150px;
+                max-width: 90%;
+                font-size: 0.9rem;
+                padding: 12px 15px;
+            }
+        }
+    </style>
+</head>
+<body class="yao-pattern">
+    <!-- 主界面 -->
+    <div id="gameContainer" class="container mx-auto px-4 py-6 max-w-4xl relative">
+        <!-- 标题 -->
+        <div class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-[#065279] mb-1">瑶音闯关</h1>
+            <h2 class="text-2xl font-bold text-[#C3272B]">🎋 瑶族文化连连看</h2>
+            <p class="text-[#065279]/80 text-sm mt-2">探索千年瑶寨，传承民族文化</p>
+        </div>
+
+        <!-- 游戏信息栏 -->
+        <div class="yao-border bg-[var(--indigo-deep)]/90 rounded-lg p-4 mb-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 text-[var(--cream-light)]">
+                <div class="flex items-center gap-8">
+                    <span class="text-lg font-bold text-[#F2BE45]">🏆 <span id="levelDisplay">1</span>/3</span>
+                    <span class="text-lg font-bold text-[#F2BE45]">⭐ <span id="scoreDisplay">0</span></span>
+                    <span class="text-lg font-bold text-[#F2BE45]">🔥 <span id="comboDisplay">0</span></span>
+                </div>
+                <div class="flex items-center gap-8">
+                    <span class="text-lg font-bold text-[#F2BE45]">⏱️ <span id="timerDisplay">120</span></span>
+                    <span class="text-lg font-bold text-[#F2BE45]">💡 <span id="hintDisplay">3</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 控制按钮 -->
+        <div class="flex justify-center gap-3 mb-4">
+            <button id="pauseBtn" class="px-4 py-2 bg-[var(--indigo-primary)] hover:bg-[var(--indigo-accent)] text-[var(--cream)] rounded-lg transition-colors shadow-lg">
+                ⏸️ 暂停
+            </button>
+            <button id="restartBtn" class="px-4 py-2 bg-[var(--vermilion)] hover:bg-red-600 text-white rounded-lg transition-colors shadow-lg">
+                🔄 重开
+            </button>
+            <button id="hintBtn" class="px-4 py-2 bg-[var(--gold-bright)] hover:bg-yellow-500 text-[var(--indigo-deep)] font-bold rounded-lg transition-colors shadow-lg">
+                💡 提示
+            </button>
+        </div>
+
+        <!-- 游戏区域 -->
+        <div id="gameBoard" class="yao-border bg-[var(--indigo-deep)]/95 rounded-lg p-3 relative mx-auto" style="max-width: 500px;">
+            <canvas id="lineCanvas"></canvas>
+            <div id="grid" class="grid gap-2 relative"></div>
+        </div>
+
+        <!-- 最高分显示 -->
+        <div class="text-center mt-4 text-[var(--indigo-primary)]/70 text-sm">
+            最高分: <span id="highScoreDisplay" class="text-[#F2BE45] font-bold">0</span>
+        </div>
+    </div>
+
+    <!-- 开始菜单模态框 -->
+    <div id="startModal" class="fixed inset-0 modal-bg flex items-center justify-center z-50">
+        <div class="yao-border bg-[var(--indigo-deep)] rounded-xl p-8 max-w-md mx-4 text-center">
+            <h2 class="text-2xl font-bold text-[var(--gold-bright)] mb-4">🌿 瑶族文化连连看</h2>
+            <div class="text-[var(--cream)] mb-6 space-y-2 text-left bg-[var(--indigo-primary)]/50 p-4 rounded-lg">
+                <p>🎯 <strong>游戏规则:</strong></p>
+                <p class="text-sm">• 点击两个相同图标进行消除</p>
+                <p class="text-sm">• 连线最多可转2次弯(3条直线)</p>
+                <p class="text-sm">• 消除全部图标即可通关</p>
+                <p class="text-sm">• 每次消除可了解瑶族文化知识</p>
+            </div>
+            <div class="space-y-3">
+                <p class="text-[var(--gold-bright)] text-sm mb-2">选择关卡:</p>
+                <div id="levelSelect" class="space-y-2">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+            <button id="startBtn" class="mt-6 w-full py-3 bg-[var(--gold-bright)] hover:bg-yellow-400 text-[var(--indigo-deep)] font-bold rounded-lg transition-colors">
+                开始游戏
+            </button>
+        </div>
+    </div>
+
+    <!-- 暂停模态框 -->
+    <div id="pauseModal" class="fixed inset-0 modal-bg hidden items-center justify-center z-50">
+        <div class="yao-border bg-[var(--indigo-deep)] rounded-xl p-8 text-center">
+            <h2 class="text-2xl font-bold text-[var(--gold-bright)] mb-6">⏸️ 游戏暂停</h2>
+            <button id="resumeBtn" class="px-8 py-3 bg-[var(--gold-bright)] hover:bg-yellow-400 text-[var(--indigo-deep)] font-bold rounded-lg transition-colors mb-3 block w-full">
+                继续游戏
+            </button>
+            <button id="restartFromPauseBtn" class="px-8 py-3 bg-[var(--vermilion)] hover:bg-red-600 text-white font-bold rounded-lg transition-colors block w-full">
+                重新开始
+            </button>
+        </div>
+    </div>
+
+    <!-- 游戏结束模态框 -->
+    <div id="gameOverModal" class="fixed inset-0 modal-bg hidden items-center justify-center z-50">
+        <div class="yao-border bg-[var(--indigo-deep)] rounded-xl p-6 max-w-md mx-4">
+            <h2 id="gameOverTitle" class="text-2xl font-bold text-[var(--gold-bright)] mb-4 text-center">游戏结束</h2>
+            <div id="gameOverStats" class="text-[var(--cream)] mb-4 text-center space-y-2"></div>
+            <div id="culturalInfo" class="bg-[var(--indigo-primary)]/50 p-4 rounded-lg mb-4 text-[var(--cream)] text-sm leading-relaxed"></div>
+            <div class="flex gap-3">
+                <button id="nextLevelBtn" class="flex-1 py-3 bg-[var(--gold-bright)] hover:bg-yellow-400 text-[var(--indigo-deep)] font-bold rounded-lg transition-colors hidden">
+                    下一关
+                </button>
+                <button id="restartFromOverBtn" class="flex-1 py-3 bg-[var(--vermilion)] hover:bg-red-600 text-white font-bold rounded-lg transition-colors">
+                    再来一局
+                </button>
+                <button id="backToMenuBtn" class="flex-1 py-3 bg-[var(--indigo-primary)] hover:bg-[var(--indigo-accent)] text-white font-bold rounded-lg transition-colors">
+                    返回菜单
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 瑶族文化科普信息容器 -->
+    <div id="infoContainer"></div>
+
+    <script>
+        // ==================== 瑶族图标定义 ====================
+        // 16种瑶族核心图标
+        const YAO_ICONS = {
+            indigoGrass: `<img src="1.png" alt="蓝靛草" class="w-full h-full p-2 object-contain">`,
+            longDrum: `<img src="2.png" alt="长鼓" class="w-full h-full p-2 object-contain">`,
+            silverHeadpiece: `<img src="3.png" alt="银头饰" class="w-full h-full p-2 object-contain">`,
+            octagonPattern: `<img src="4.png" alt="八角花纹" class="w-full h-full p-2 object-contain">`,
+            stiltHouse: `<img src="5.png" alt="吊脚楼" class="w-full h-full p-2 object-contain">`,
+            lusheng: `<img src="6.png" alt="芦笙" class="w-full h-full p-2 object-contain">`,
+            oilTea: `<img src="7.png" alt="油茶" class="w-full h-full p-2 object-contain">`,
+            panwangSeal: `<img src="8.png" alt="盘王印" class="w-full h-full p-2 object-contain">`,
+            embroideryFrame: `<img src="9.png" alt="瑶绣绷架" class="w-full h-full p-2 object-contain">`,
+            fireTripod: `<img src="10.png" alt="火塘三脚架" class="w-full h-full p-2 object-contain">`,
+            monochord: `<img src="11.png" alt="独弦琴" class="w-full h-full p-2 object-contain">`,
+            ciba: `<img src="12.png" alt="糍粑" class="w-full h-full p-2 object-contain">`,
+            banlangen: `<img src="13.png" alt="板蓝根" class="w-full h-full p-2 object-contain">`,
+            pleatedSkirt: `<img src="14.png" alt="百褶裙" class="w-full h-full p-2 object-contain">`,
+            bronzeDrum: `<img src="15.png" alt="达努节铜鼓" class="w-full h-full p-2 object-contain">`,
+            ricePattern: `<img src="16.png" alt="稻穗纹" class="w-full h-full p-2 object-contain">`
+        };
+
+        // ==================== 科普信息定义 ====================
+        const YAO_INFO = {
+            indigoGrass: "蓝靛草是瑶族染布的主要原料，用于制作蓝靛染料",
+            longDrum: "长鼓是瑶族最具代表性的传统乐器，祭祀时必用",
+            silverHeadpiece: "银头饰是瑶族女性珍贵嫁妆，象征吉祥与身份",
+            octagonPattern: "八角花纹是瑶族最经典的传统刺绣纹样之一",
+            stiltHouse: "吊脚楼是瑶族山地建筑的智慧结晶，防潮避兽",
+            lusheng: "芦笙是瑶族青年男女传情达意的重要媒介",
+            oilTea: "油茶是瑶族待客必备饮品，有一杯油茶敬贵客的习俗",
+            panwangSeal: "盘王是瑶族始祖，盘王印承载着瑶族的历史记忆",
+            embroideryFrame: "瑶绣被誉为穿在身上的史诗，技艺精湛",
+            fireTripod: "火塘三脚架是瑶族家庭生活中心，也是议事场所",
+            monochord: "独弦琴音色悠扬，承载着瑶族的古老传说与情感",
+            ciba: "糍粑是瑶族节日必备食品，象征团圆与丰收",
+            banlangen: "板蓝根是瑶医常用药材，清热解毒功效显著",
+            pleatedSkirt: "百褶裙工艺复杂，一条裙可有数百道褶皱",
+            bronzeDrum: "达努节是瑶族最盛大节日，铜鼓声传递民族祝福",
+            ricePattern: "稻穗纹体现了瑶族对农耕文明的重视与崇拜"
+        };
+
+        // ==================== 关卡配置 ====================
+        const LEVELS = [
+            { cols: 6, rows: 6, time: 120 },  // 关卡1: 6x6, 120秒
+            { cols: 8, rows: 6, time: 150 },  // 关卡2: 8x6, 150秒
+            { cols: 8, rows: 8, time: 180 }   // 关卡3: 8x8, 180秒
+        ];
+
+        // ==================== 游戏变量 ====================
+        let currentLevel = 1;
+        let score = 0;
+        let combo = 0;
+        let timeLeft = 120;
+        let hints = 3;
+        let gameTimer = null;
+        let isPaused = false;
+        let isGameOver = false;
+        let selectedCard = null;
+        let grid = [];
+        let gridCols = 6;
+        let gridRows = 6;
+        let highScore = parseInt(localStorage.getItem('yaoLianLianHighScore')) || 0;
+        let unlockedLevels = parseInt(localStorage.getItem('yaoLianLianLevels')) || 1;
+        let audioCtx = null;
+        let winAudio = null;
+        let failAudio = null;
+
+        // ==================== 初始化 ====================
+        function init() {
+            document.getElementById('highScoreDisplay').textContent = highScore;
+            updateLevelSelect();
+            setupEventListeners();
+        }
+
+        // 更新关卡选择界面
+        function updateLevelSelect() {
+            const levelSelect = document.getElementById('levelSelect');
+            levelSelect.innerHTML = '';
+            LEVELS.forEach((level, index) => {
+                const levelNum = index + 1;
+                const isUnlocked = levelNum <= unlockedLevels;
+                const btn = document.createElement('button');
+                btn.className = `w-full py-2 px-4 rounded-lg transition-colors ${
+                    isUnlocked
+                        ? 'bg-[var(--gold-bright)] hover:bg-yellow-400 text-[var(--indigo-deep)] font-semibold'
+                        : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+                } ${currentLevel === levelNum ? 'ring-2 ring-[var(--vermilion)]' : ''}`;
+                btn.textContent = `关卡 ${levelNum}: ${level.cols}x${level.rows} / ${level.time}秒`;
+                if (isUnlocked) {
+                    btn.onclick = () => {
+                        currentLevel = levelNum;
+                        updateLevelSelect();
+                    };
+                }
+                levelSelect.appendChild(btn);
+            });
+        }
+
+        // 设置事件监听
+        function setupEventListeners() {
+            document.getElementById('startBtn').onclick = startGame;
+            document.getElementById('pauseBtn').onclick = togglePause;
+            document.getElementById('resumeBtn').onclick = togglePause;
+            document.getElementById('restartBtn').onclick = restartGame;
+            document.getElementById('restartFromPauseBtn').onclick = restartGame;
+            document.getElementById('restartFromOverBtn').onclick = restartGame;
+            document.getElementById('hintBtn').onclick = useHint;
+            document.getElementById('nextLevelBtn').onclick = nextLevel;
+            document.getElementById('backToMenuBtn').onclick = backToMenu;
+        }
+
+        // ==================== 音效系统 ====================
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            // 预加载音效文件
+            if (!winAudio) {
+                winAudio = new Audio('win.mp3');
+            }
+            if (!failAudio) {
+                failAudio = new Audio('fail.mp3');
+            }
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            switch(type) {
+                case 'select':
+                    oscillator.frequency.value = 600;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                    oscillator.start();
+                    oscillator.stop(audioCtx.currentTime + 0.1);
+                    break;
+                case 'match':
+                    oscillator.frequency.value = 880;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                    oscillator.start();
+                    setTimeout(() => {
+                        oscillator.frequency.value = 1100;
+                    }, 50);
+                    oscillator.stop(audioCtx.currentTime + 0.2);
+                    break;
+                case 'combo':
+                    oscillator.frequency.value = 523;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    oscillator.start();
+                    setTimeout(() => { oscillator.frequency.value = 659; }, 80);
+                    setTimeout(() => { oscillator.frequency.value = 784; }, 160);
+                    oscillator.stop(audioCtx.currentTime + 0.3);
+                    break;
+                case 'hint':
+                    oscillator.frequency.value = 400;
+                    oscillator.type = 'triangle';
+                    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                    oscillator.start();
+                    setTimeout(() => { oscillator.frequency.value = 600; }, 100);
+                    oscillator.stop(audioCtx.currentTime + 0.2);
+                    break;
+                case 'gameover':
+                    if (failAudio) {
+                        failAudio.currentTime = 0;
+                        failAudio.play().catch(err => console.log('播放失败音效:', err));
+                    }
+                    break;
+                case 'win':
+                    if (winAudio) {
+                        winAudio.currentTime = 0;
+                        winAudio.play().catch(err => console.log('播放胜利音效:', err));
+                    }
+                    break;
+            }
+        }
+
+        // ==================== 游戏核心逻辑 ====================
+        function startGame() {
+            initAudio();
+
+            // 先隐藏弹窗
+            const startModal = document.getElementById('startModal');
+            startModal.classList.add('hidden');
+
+            isGameOver = false;
+            isPaused = false;
+            score = 0;
+            combo = 0;
+            hints = 3;
+            selectedCard = null;
+            shuffleCount = 0; // 重置洗牌计数
+
+            const level = LEVELS[currentLevel - 1];
+            gridCols = level.cols;
+            gridRows = level.rows;
+            timeLeft = level.time;
+
+            // 等待弹窗完全消失后再初始化网格
+            setTimeout(() => {
+                try {
+                    initGrid();
+                    updateDisplay();
+                    startTimer();
+                    playSound('select');
+                } catch (e) {
+                    console.error('游戏初始化错误:', e);
+                    alert('游戏初始化失败，请刷新页面重试');
+                }
+            }, 100);
+        }
+
+        function initGrid() {
+            shuffleCount = 0; // 重置洗牌计数
+            let attempts = 0;
+            const maxAttempts = 50; // 最多尝试50次生成可解布局
+
+            do {
+                const totalCards = gridCols * gridRows;
+                const iconKeys = Object.keys(YAO_ICONS);
+                const cards = [];
+
+                // 创建成对的卡片
+                for (let i = 0; i < totalCards / 2; i++) {
+                    const iconKey = iconKeys[i % iconKeys.length];
+                    cards.push(iconKey);
+                    cards.push(iconKey);
+                }
+
+                // 洗牌
+                for (let i = cards.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [cards[i], cards[j]] = [cards[j], cards[i]];
+                }
+
+                // 初始化网格（加一圈空白边缘用于连线）
+                grid = [];
+                for (let row = 0; row < gridRows + 2; row++) {
+                    grid[row] = [];
+                    for (let col = 0; col < gridCols + 2; col++) {
+                        if (row === 0 || row === gridRows + 1 || col === 0 || col === gridCols + 1) {
+                            grid[row][col] = null; // 边缘为空
+                        } else {
+                            grid[row][col] = cards[(row - 1) * gridCols + (col - 1)];
+                        }
+                    }
+                }
+
+                attempts++;
+            } while (checkDeadlock() && attempts < maxAttempts);
+
+            renderGrid();
+        }
+
+        function renderGrid() {
+            const gridEl = document.getElementById('grid');
+            if (!gridEl) {
+                console.error('找不到 grid 元素');
+                return;
+            }
+
+            gridEl.innerHTML = '';
+            gridEl.style.gridTemplateColumns = `repeat(${gridCols}, minmax(0, 1fr))`;
+
+            const gameBoard = document.getElementById('gameBoard');
+            const canvas = document.getElementById('lineCanvas');
+
+            if (gameBoard && canvas) {
+                const boardRect = gameBoard.getBoundingClientRect();
+                canvas.width = boardRect.width;
+                canvas.height = boardRect.height;
+            }
+
+            for (let row = 1; row <= gridRows; row++) {
+                for (let col = 1; col <= gridCols; col++) {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.dataset.row = row;
+                    card.dataset.col = col;
+
+                    if (grid[row][col]) {
+                        const iconSVG = YAO_ICONS[grid[row][col]];
+                        if (iconSVG) {
+                            card.innerHTML = iconSVG;
+                        } else {
+                            card.textContent = grid[row][col];
+                        }
+                        card.onclick = () => selectCard(row, col);
+                    } else {
+                        card.classList.add('empty');
+                    }
+
+                    gridEl.appendChild(card);
+                }
+            }
+        }
+
+        function selectCard(row, col) {
+            if (isPaused || isGameOver || !grid[row][col]) return;
+
+            initAudio();
+            const card = getCardElement(row, col);
+
+            if (selectedCard) {
+                if (selectedCard.row === row && selectedCard.col === col) {
+                    // 取消选择
+                    card.classList.remove('selected');
+                    selectedCard = null;
+                } else {
+                    const firstCard = getCardElement(selectedCard.row, selectedCard.col);
+                    if (grid[row][col] === grid[selectedCard.row][selectedCard.col]) {
+                        // 检查是否可以连接
+                        const path = findPath(selectedCard.row, selectedCard.col, row, col);
+                        if (path) {
+                            matchCards(selectedCard.row, selectedCard.col, row, col, path);
+                        } else {
+                            // 无法连接，切换选择
+                            firstCard.classList.remove('selected');
+                            card.classList.add('selected');
+                            selectedCard = { row, col };
+                            playSound('select');
+                        }
+                    } else {
+                        // 不同图标，切换选择
+                        firstCard.classList.remove('selected');
+                        card.classList.add('selected');
+                        selectedCard = { row, col };
+                        playSound('select');
+                    }
+                }
+            } else {
+                card.classList.add('selected');
+                selectedCard = { row, col };
+                playSound('select');
+            }
+        }
+
+        function getCardElement(row, col) {
+            return document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+        }
+
+        // ==================== 连连看路径算法 ====================
+        function findPath(r1, c1, r2, c2) {
+            // 直线连接
+            if (canConnectDirect(r1, c1, r2, c2)) {
+                return [{ r: r1, c: c1 }, { r: r2, c: c2 }];
+            }
+
+            // 一个拐点
+            const corner1 = findCorner(r1, c1, r2, c2);
+            if (corner1 && canConnectDirect(r1, c1, corner1.r, corner1.c) &&
+                canConnectDirect(corner1.r, corner1.c, r2, c2)) {
+                return [{ r: r1, c: c1 }, corner1, { r: r2, c: c2 }];
+            }
+
+            // 两个拐点
+            const corner2 = findTwoCorners(r1, c1, r2, c2);
+            if (corner2) {
+                return [{ r: r1, c: c1 }, corner2[0], corner2[1], { r: r2, c: c2 }];
+            }
+
+            return null;
+        }
+
+        function canConnectDirect(r1, c1, r2, c2) {
+            if (r1 === r2) {
+                const minC = Math.min(c1, c2);
+                const maxC = Math.max(c1, c2);
+                for (let c = minC + 1; c < maxC; c++) {
+                    if (grid[r1][c]) return false;
+                }
+                return true;
+            } else if (c1 === c2) {
+                const minR = Math.min(r1, r2);
+                const maxR = Math.max(r1, r2);
+                for (let r = minR + 1; r < maxR; r++) {
+                    if (grid[r][c1]) return false;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        function findCorner(r1, c1, r2, c2) {
+            // 检查两个可能的拐点
+            if (canConnectDirect(r1, c1, r1, c2) && canConnectDirect(r1, c2, r2, c2) && !grid[r1][c2]) {
+                return { r: r1, c: c2 };
+            }
+            if (canConnectDirect(r1, c1, r2, c1) && canConnectDirect(r2, c1, r2, c2) && !grid[r2][c1]) {
+                return { r: r2, c: c1 };
+            }
+            return null;
+        }
+
+        function findTwoCorners(r1, c1, r2, c2) {
+            // 水平扫描
+            for (let c = 0; c < gridCols + 2; c++) {
+                if ((grid[r1][c] || grid[r2][c]) && c !== c1 && c !== c2) continue;
+                if (canConnectDirect(r1, c1, r1, c) && !grid[r1][c] &&
+                    canConnectDirect(r1, c, r2, c) && !grid[r2][c] &&
+                    canConnectDirect(r2, c, r2, c2)) {
+                    return [{ r: r1, c: c }, { r: r2, c: c }];
+                }
+            }
+
+            // 垂直扫描
+            for (let r = 0; r < gridRows + 2; r++) {
+                if ((grid[r][c1] || grid[r][c2]) && r !== r1 && r !== r2) continue;
+                if (canConnectDirect(r1, c1, r, c1) && !grid[r][c1] &&
+                    canConnectDirect(r, c1, r, c2) && !grid[r][c2] &&
+                    canConnectDirect(r, c2, r2, c2)) {
+                    return [{ r: r, c: c1 }, { r: r, c: c2 }];
+                }
+            }
+
+            return null;
+        }
+
+        // ==================== 消除逻辑 ====================
+        function matchCards(r1, c1, r2, c2, path) {
+            const card1 = getCardElement(r1, c1);
+            const card2 = getCardElement(r2, c2);
+
+            drawPath(path);
+
+            // 播放音效
+            if (combo >= 3) {
+                playSound('combo');
+            } else {
+                playSound('match');
+            }
+
+            // 更新连击和得分
+            combo++;
+            const baseScore = 100;
+            const comboBonus = combo * 20;
+            const points = baseScore + comboBonus;
+            score += points;
+
+            // 显示连击效果
+            if (combo >= 2) {
+                showComboEffect(r1, c1, combo);
+            }
+
+            // 显示科普信息
+            showInfo(grid[r1][c1]);
+
+            // 延迟消除
+            setTimeout(() => {
+                card1.classList.add('eliminate');
+                card2.classList.add('eliminate');
+                card1.classList.remove('selected');
+
+                setTimeout(() => {
+                    grid[r1][c1] = null;
+                    grid[r2][c2] = null;
+                    card1.classList.add('empty');
+                    card1.classList.remove('eliminate');
+                    card1.innerHTML = '';
+                    card2.classList.add('empty');
+                    card2.classList.remove('eliminate');
+                    card2.innerHTML = '';
+                    clearPath();
+                    selectedCard = null;
+                    updateDisplay();
+
+                    // 检查是否获胜
+                    if (checkWin()) {
+                        gameWin();
+                    } else {
+                        // 检查是否死局，如果是则自动洗牌
+                        if (checkDeadlock()) {
+                            shuffleCount = 0;
+                            setTimeout(() => autoShuffle(), 300);
+                        }
+                    }
+                }, 300);
+            }, 200);
+        }
+
+        function drawPath(path, opacity = 1) {
+            const canvas = document.getElementById('lineCanvas');
+            const ctx = canvas.getContext('2d');
+            const gridEl = document.getElementById('grid');
+            const cardWidth = gridEl.offsetWidth / gridCols;
+            const cardHeight = gridEl.offsetHeight / gridRows;
+
+            // 存储当前路径用于动画
+            currentPath = path;
+
+            // 计算路径的起点和终点
+            const startX = (path[0].c - 0.5) * cardWidth;
+            const startY = (path[0].r - 0.5) * cardHeight;
+            const endX = (path[path.length - 1].c - 0.5) * cardWidth;
+            const endY = (path[path.length - 1].r - 0.5) * cardHeight;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.globalAlpha = opacity;
+
+            // 绘制函数
+            function drawLine(strokeStyle, lineWidth, shadowColor, shadowBlur, offsetX = 0, offsetY = 0) {
+                ctx.strokeStyle = strokeStyle;
+                ctx.lineWidth = lineWidth;
+                ctx.shadowColor = shadowColor;
+                ctx.shadowBlur = shadowBlur;
+
+                ctx.beginPath();
+                ctx.moveTo(startX + offsetX, startY + offsetY);
+
+                for (let i = 1; i < path.length; i++) {
+                    const x = (path[i].c - 0.5) * cardWidth;
+                    const y = (path[i].r - 0.5) * cardHeight;
+                    ctx.lineTo(x + offsetX, y + offsetY);
+                }
+                ctx.stroke();
+            }
+
+            // 1. 阴影层（增加立体感）
+            drawLine('rgba(0, 0, 0, 0.3)', 8, 'transparent', 0, 3, 3);
+
+            // 2. 底层暗金
+            const gradientDark = ctx.createLinearGradient(startX, startY, endX, endY);
+            gradientDark.addColorStop(0, '#B8860B');
+            gradientDark.addColorStop(0.5, '#DAA520');
+            gradientDark.addColorStop(1, '#B8860B');
+            drawLine(gradientDark, 6, 'rgba(184, 134, 11, 0.5)', 5);
+
+            // 3. 顶层亮金（高光）
+            const gradientLight = ctx.createLinearGradient(startX, startY, endX, endY);
+            gradientLight.addColorStop(0, '#FFE55C');
+            gradientLight.addColorStop(0.5, '#FFD700');
+            gradientLight.addColorStop(1, '#FFD700');
+            drawLine(gradientLight, 4, '#FFD700', 15);
+
+            // 4. 高光线（增加金属光泽）
+            drawLine('rgba(255, 255, 255, 0.4)', 2, 'transparent', 0, 0, -2);
+
+            ctx.globalAlpha = 1;
+        }
+
+        let pathFadeAnimation = null;
+
+        function clearPath() {
+            if (!currentPath) return;
+
+            const canvas = document.getElementById('lineCanvas');
+
+            // 取消之前的动画
+            if (pathFadeAnimation) {
+                cancelAnimationFrame(pathFadeAnimation);
+                pathFadeAnimation = null;
+            }
+
+            let opacity = 1;
+            const fadeDuration = 300; // 0.3秒
+            const startTime = performance.now();
+
+            function fade(currentTime) {
+                const elapsed = currentTime - startTime;
+                opacity = 1 - (elapsed / fadeDuration);
+
+                if (opacity <= 0) {
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    currentPath = null;
+                    pathFadeAnimation = null;
+                    return;
+                }
+
+                // 重新绘制路径（带透明度）
+                drawPath(currentPath, opacity);
+                pathFadeAnimation = requestAnimationFrame(fade);
+            }
+
+            pathFadeAnimation = requestAnimationFrame(fade);
+        }
+
+        function showComboEffect(row, col, comboCount) {
+            const gridEl = document.getElementById('grid');
+            const card = getCardElement(row, col);
+            const rect = card.getBoundingClientRect();
+            const containerRect = document.getElementById('gameBoard').getBoundingClientRect();
+
+            const comboEl = document.createElement('div');
+            comboEl.className = 'combo-text';
+            comboEl.textContent = `🔥 ${comboCount}连击!`;
+            comboEl.style.left = (rect.left - containerRect.left + rect.width / 2 - 50) + 'px';
+            comboEl.style.top = (rect.top - containerRect.top) + 'px';
+
+            document.getElementById('gameBoard').appendChild(comboEl);
+
+            setTimeout(() => comboEl.remove(), 800);
+        }
+
+        // ==================== 科普系统 ====================
+        function showInfo(iconKey) {
+            const info = YAO_INFO[iconKey];
+            const container = document.getElementById('infoContainer');
+            container.innerHTML = '';
+
+            const popup = document.createElement('div');
+            popup.className = 'info-popup';
+            popup.innerHTML = `<strong>📖 ${info}</strong>`;
+
+            container.appendChild(popup);
+
+            setTimeout(() => {
+                if (popup.parentNode) {
+                    popup.remove();
+                }
+            }, 3000);
+        }
+
+        // ==================== 提示系统 ====================
+        function useHint() {
+            if (hints <= 0 || isPaused || isGameOver) return;
+
+            const hint = findHintPair();
+            if (hint) {
+                hints--;
+                updateDisplay();
+                playSound('hint');
+
+                const card1 = getCardElement(hint.r1, hint.c1);
+                const card2 = getCardElement(hint.r2, hint.c2);
+                card1.classList.add('hint');
+                card2.classList.add('hint');
+
+                setTimeout(() => {
+                    card1.classList.remove('hint');
+                    card2.classList.remove('hint');
+                }, 1500);
+            }
+        }
+
+        function findHintPair() {
+            const iconGroups = {};
+            for (let r = 1; r <= gridRows; r++) {
+                for (let c = 1; c <= gridCols; c++) {
+                    if (grid[r][c]) {
+                        const icon = grid[r][c];
+                        if (!iconGroups[icon]) {
+                            iconGroups[icon] = [];
+                        }
+                        iconGroups[icon].push({ r, c });
+                    }
+                }
+            }
+
+            for (const icon in iconGroups) {
+                const positions = iconGroups[icon];
+                for (let i = 0; i < positions.length; i++) {
+                    for (let j = i + 1; j < positions.length; j++) {
+                        if (findPath(positions[i].r, positions[i].c, positions[j].r, positions[j].c)) {
+                            return {
+                                r1: positions[i].r,
+                                c1: positions[i].c,
+                                r2: positions[j].r,
+                                c2: positions[j].c
+                            };
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        // ==================== 死局检测与洗牌系统 ====================
+        let shuffleCount = 0;
+        let currentPath = null; // 存储当前路径用于动画
+
+        // 检测是否死局
+        function checkDeadlock() {
+            const iconGroups = {};
+            for (let r = 1; r <= gridRows; r++) {
+                for (let c = 1; c <= gridCols; c++) {
+                    if (grid[r][c]) {
+                        const icon = grid[r][c];
+                        if (!iconGroups[icon]) {
+                            iconGroups[icon] = [];
+                        }
+                        iconGroups[icon].push({ r, c });
+                    }
+                }
+            }
+
+            for (const icon in iconGroups) {
+                const positions = iconGroups[icon];
+                for (let i = 0; i < positions.length; i++) {
+                    for (let j = i + 1; j < positions.length; j++) {
+                        if (findPath(positions[i].r, positions[i].c, positions[j].r, positions[j].c)) {
+                            return false; // 找到可消除的配对，不是死局
+                        }
+                    }
+                }
+            }
+            return true; // 没有可消除的配对，是死局
+        }
+
+        // 自动洗牌
+        function autoShuffle() {
+            shuffleCount++;
+            playSound('hint');
+
+            // 收集所有剩余的图标
+            const remainingCards = [];
+            for (let r = 1; r <= gridRows; r++) {
+                for (let c = 1; c <= gridCols; c++) {
+                    if (grid[r][c]) {
+                        remainingCards.push(grid[r][c]);
+                    }
+                }
+            }
+
+            // 洗牌
+            for (let i = remainingCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [remainingCards[i], remainingCards[j]] = [remainingCards[j], remainingCards[i]];
+            }
+
+            // 将洗牌后的图标放回网格
+            let index = 0;
+            for (let r = 1; r <= gridRows; r++) {
+                for (let c = 1; c <= gridCols; c++) {
+                    if (grid[r][c]) {
+                        grid[r][c] = remainingCards[index++];
+                    }
+                }
+            }
+
+            // 重新渲染网格
+            renderGrid();
+
+            // 显示洗牌提示
+            showShuffleMessage();
+
+            // 如果洗牌后还是死局，继续洗牌（最多10次尝试）
+            if (checkDeadlock() && shuffleCount < 10) {
+                setTimeout(() => autoShuffle(), 500);
+            }
+        }
+
+        // 显示洗牌消息
+        function showShuffleMessage() {
+            const container = document.getElementById('infoContainer');
+            const message = document.createElement('div');
+            message.className = 'info-popup';
+            message.style.animation = 'slideIn 0.3s ease-out, fadeOut 0.5s ease-in 2s forwards';
+            message.innerHTML = `<strong>🔄 自动洗牌 ${shuffleCount} 次</strong>`;
+            container.appendChild(message);
+
+            setTimeout(() => {
+                if (message.parentNode) {
+                    message.remove();
+                }
+            }, 2500);
+        }
+
+        // ==================== 计时器与状态 ====================
+        function startTimer() {
+            if (gameTimer) clearInterval(gameTimer);
+            gameTimer = setInterval(() => {
+                if (!isPaused && !isGameOver) {
+                    timeLeft--;
+                    updateDisplay();
+
+                    if (timeLeft <= 0) {
+                        gameOver();
+                    }
+                }
+            }, 1000);
+        }
+
+        function togglePause() {
+            if (isGameOver) return;
+            isPaused = !isPaused;
+            document.getElementById('pauseModal').classList.toggle('hidden', !isPaused);
+            document.getElementById('pauseModal').classList.toggle('flex', isPaused);
+        }
+
+        function updateDisplay() {
+            document.getElementById('levelDisplay').textContent = currentLevel;
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('comboDisplay').textContent = combo;
+            document.getElementById('timerDisplay').textContent = timeLeft;
+            document.getElementById('hintDisplay').textContent = hints;
+
+            const timerDisplay = document.getElementById('timerDisplay');
+            if (timeLeft <= 10) {
+                timerDisplay.classList.add('animate-pulse');
+            } else {
+                timerDisplay.classList.remove('animate-pulse');
+            }
+        }
+
+        // ==================== 游戏结束与胜利 ====================
+        function checkWin() {
+            for (let r = 1; r <= gridRows; r++) {
+                for (let c = 1; c <= gridCols; c++) {
+                    if (grid[r][c]) return false;
+                }
+            }
+            return true;
+        }
+
+        function gameWin() {
+            isGameOver = true;
+            if (gameTimer) clearInterval(gameTimer);
+
+            // 更新最高分
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('yaoLianLianHighScore', highScore);
+                document.getElementById('highScoreDisplay').textContent = highScore;
+            }
+
+            // 解锁下一关
+            if (currentLevel < LEVELS.length) {
+                unlockedLevels = Math.max(unlockedLevels, currentLevel + 1);
+                localStorage.setItem('yaoLianLianLevels', unlockedLevels);
+            }
+
+            playSound('win');
+
+            setTimeout(() => {
+                showGameOverModal(true);
+            }, 500);
+        }
+
+        function gameOver() {
+            isGameOver = true;
+            if (gameTimer) clearInterval(gameTimer);
+            combo = 0;
+            playSound('gameover');
+
+            setTimeout(() => {
+                showGameOverModal(false);
+            }, 500);
+        }
+
+        function showGameOverModal(isWin) {
+            const modal = document.getElementById('gameOverModal');
+            const title = document.getElementById('gameOverTitle');
+            const stats = document.getElementById('gameOverStats');
+            const nextBtn = document.getElementById('nextLevelBtn');
+            const culturalInfo = document.getElementById('culturalInfo');
+
+            if (isWin) {
+                title.textContent = '🎉 恭喜通关!';
+                title.className = 'text-2xl font-bold text-[var(--gold-bright)] mb-4 text-center';
+                nextBtn.classList.toggle('hidden', currentLevel >= LEVELS.length);
+
+                culturalInfo.innerHTML = `
+                    <h3 class="text-[var(--gold-bright)] font-bold mb-2">🌺 瑶族文化小知识</h3>
+                    <p>瑶族是中国南方一个历史悠久的民族，主要分布在广西、广东、湖南、云南、贵州等地。
+                    瑶族人民勤劳智慧，创造了灿烂的文化。瑶绣被誉为穿在身上的史诗，蓝靛染布技艺世代相传，
+                    长鼓舞更是国家级非物质文化遗产。瑶族人民崇尚自然，盘王是瑶族共同的始祖，每年农历十月十六
+                    是盛大的盘王节。瑶族同胞热情好客，油茶待客是传统习俗。通过这组图标，我们得以一窥瑶族文化的
+                    璀璨魅力，希望您在游戏中既收获了乐趣，也增长了知识！</p>
+                `;
+            } else {
+                title.textContent = '⏰ 时间到!';
+                title.className = 'text-2xl font-bold text-[var(--vermilion)] mb-4 text-center';
+                nextBtn.classList.add('hidden');
+                culturalInfo.innerHTML = `
+                    <p class="text-center">别灰心，再试一次吧！瑶族文化博大精深，多多练习就能掌握连连看的技巧。</p>
+                `;
+            }
+
+            stats.innerHTML = `
+                <p class="text-lg">得分: <span class="text-[var(--gold-bright)] font-bold">${score}</span></p>
+                <p>最高分: <span class="text-[var(--gold-bright)] font-bold">${highScore}</span></p>
+                <p>最大连击: <span class="text-[var(--gold-bright)] font-bold">${combo}</span></p>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function nextLevel() {
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.remove('flex');
+            currentLevel++;
+            startGame();
+        }
+
+        function restartGame() {
+            document.getElementById('pauseModal').classList.add('hidden');
+            document.getElementById('pauseModal').classList.remove('flex');
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.remove('flex');
+            startGame();
+        }
+
+        function backToMenu() {
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.remove('flex');
+            document.getElementById('startModal').classList.remove('hidden');
+            updateLevelSelect();
+        }
+
+        // ==================== 窗口大小调整 ====================
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('lineCanvas');
+            const gameBoard = document.getElementById('gameBoard');
+            const rect = gameBoard.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        });
+
+        // ==================== 启动游戏 ====================
+        // 确保DOM完全加载后再初始化
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
